@@ -71,13 +71,13 @@ _shares/{prefix}/{shareId}                        # 分享索引：shareId → �
 ## 本地开发
 
 ```bash
-npm install
+pnpm install
 
 # 前端配置：复制并填写工具站应用的 client_id
 cp .env.example .env.local
 
-npm run dev        # 仅前端（Vite，端口 5175）
-npm run dev:all    # 先构建，再 wrangler pages dev（带 Functions 与 R2 本地模拟）
+pnpm dev        # 仅前端（Vite，端口 5175）
+pnpm dev:all    # 先构建，再 wrangler pages dev（带 Functions 与 R2 本地模拟）
 ```
 
 - `.env.local`：`VITE_OAUTH_CLIENT_ID`（必填）、`VITE_OAUTH_SERVER`（默认 `https://tool.fologde.com`）
@@ -88,14 +88,14 @@ npm run dev:all    # 先构建，再 wrangler pages dev（带 Functions 与 R2 �
 
 ```bash
 # 1. 创建 R2 bucket（若尚未创建）
-npx wrangler r2 bucket create jiance-photos
+pnpm exec wrangler r2 bucket create jiance-photos
 
 # 2. 配置生产密钥
-npx wrangler pages secret put OAUTH_CLIENT_SECRET --project-name jiance
+pnpm exec wrangler pages secret put OAUTH_CLIENT_SECRET --project-name jiance
 # 历史遗留的 R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY 可从 Pages 密钥中删除（已不再使用）
 
 # 3. 发布
-npm run deploy
+pnpm run deploy
 ```
 
 发布后：
