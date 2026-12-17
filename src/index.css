@@ -509,12 +509,8 @@ body::after {
   transform: scale(0.92);
 }
 
-/* 触屏没有 hover，信息常显 */
+/* 触屏没有 hover：不常显文件名遮罩，仅保留点赞按钮可见 */
 @media (hover: none) {
-  .photo-overlay {
-    opacity: 1;
-    background: linear-gradient(180deg, transparent 52%, rgba(23, 20, 16, 0.72));
-  }
   .like-btn {
     opacity: 1;
     transform: none;
