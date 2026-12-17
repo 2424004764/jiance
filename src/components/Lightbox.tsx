@@ -1,6 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { X, CaretLeft, CaretRight, Heart, TrashSimple, Star, PencilSimple } from '@phosphor-icons/react'
+import {
+  X,
+  CaretLeft,
+  CaretRight,
+  Heart,
+  TrashSimple,
+  Star,
+  PencilSimple,
+  Play,
+  Pause,
+  SpeakerHigh,
+  SpeakerSlash,
+  CornersOut,
+} from '@phosphor-icons/react'
 import type { Variants } from 'motion/react'
 import type { Photo } from '../lib/types'
 import { formatDate, formatDuration } from '../lib/format'
@@ -63,27 +76,135 @@ function LbImage({ photo, onSwipe }: { photo: Photo; onSwipe: (dir: number) => v
   )
 }
 
-/** 视频：原生控件播放，不参与拖拽翻页（避免与进度条手势打架） */
+/** 视频：自定义常显底部进度条 + 时长，不参与拖拽翻页（避免与进度条手势打架） */
 function LbVideo({ photo }: { photo: Photo }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   const [ready, setReady] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const [current, setCurrent] = useState(0)
+  const [duration, setDuration] = useState(photo.duration ?? 0)
+
   useEffect(() => {
     setReady(false)
-  }, [photo.id])
+    setPlaying(false)
+    setCurrent(0)
+    setDuration(photo.duration ?? 0)
+  }, [photo.id, photo.duration])
+
+  // 播放时按帧同步进度，避免原生 timeupdate 仅约 4Hz 带来的跳动感
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    const tick = () => {
+      const v = videoRef.current
+      if (v && Number.isFinite(v.currentTime)) setCurrent(v.currentTime)
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing])
+
+  const togglePlay = () => {
+    const v = videoRef.current
+    if (!v) return
+    if (v.paused || v.ended) void v.play().catch(() => {})
+    else v.pause()
+  }
+
+  const toggleMute = () => {
+    const v = videoRef.current
+    if (!v) return
+    v.muted = !v.muted
+    setMuted(v.muted)
+  }
+
+  const toggleFullscreen = () => {
+    const wrap = wrapRef.current
+    const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {})
+    } else if (wrap?.requestFullscreen) {
+      void wrap.requestFullscreen().catch(() => {
+        v?.webkitEnterFullscreen?.()
+      })
+    } else {
+      v?.webkitEnterFullscreen?.()
+    }
+  }
+
+  const seek = (next: number) => {
+    const v = videoRef.current
+    setCurrent(next)
+    if (v) v.currentTime = next
+  }
+
+  const total = duration > 0 ? duration : photo.duration ?? 0
+  const pct = total > 0 ? Math.min(100, Math.max(0, (current / total) * 100)) : 0
+
   return (
-    <div className="lb-video-wrap">
+    <div className="lb-video-wrap" ref={wrapRef}>
       {!ready && <div className="lb-spinner" aria-hidden="true" />}
       <video
+        ref={videoRef}
         className={`lb-video${ready ? ' is-ready' : ''}`}
         src={photo.url}
-        controls
         autoPlay
         playsInline
+        onClick={togglePlay}
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration
+          if (Number.isFinite(d) && d > 0) setDuration(d)
+        }}
+        onDurationChange={(e) => {
+          const d = e.currentTarget.duration
+          if (Number.isFinite(d) && d > 0) setDuration(d)
+        }}
+        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onLoadedData={() => setReady(true)}
         onCanPlay={() => setReady(true)}
-        onPlaying={() => setReady(true)}
+        onPlay={() => setPlaying(true)}
+        onPlaying={() => {
+          setReady(true)
+          setPlaying(true)
+        }}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
         onWaiting={() => setReady(false)}
+        onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
         onError={() => setReady(true)}
       />
+      <div className="lb-video-bar" onClick={(e) => e.stopPropagation()}>
+        <input
+          type="range"
+          className="lb-video-range"
+          min={0}
+          max={total || 100}
+          step={0.05}
+          value={Math.min(current, total || 0)}
+          disabled={total <= 0}
+          onChange={(e) => seek(Number(e.target.value))}
+          style={{ '--pct': `${pct}%` } as React.CSSProperties}
+          aria-label="播放进度"
+        />
+        <div className="lb-video-controls">
+          <button type="button" className="lb-vc-btn" onClick={togglePlay} aria-label={playing ? '暂停' : '播放'}>
+            {playing ? <Pause size={15} weight="fill" /> : <Play size={15} weight="fill" />}
+          </button>
+          <span className="lb-vc-time">
+            {formatDuration(Math.floor(current))} / {formatDuration(total)}
+          </span>
+          <div className="lb-vc-right">
+            <button type="button" className="lb-vc-btn" onClick={toggleMute} aria-label={muted ? '取消静音' : '静音'}>
+              {muted ? <SpeakerSlash size={15} weight="fill" /> : <SpeakerHigh size={15} weight="fill" />}
+            </button>
+            <button type="button" className="lb-vc-btn" onClick={toggleFullscreen} aria-label="全屏">
+              <CornersOut size={15} weight="bold" />
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
