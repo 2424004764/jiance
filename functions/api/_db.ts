@@ -137,6 +137,7 @@ export interface AlbumPatch {
   type: 'grid' | 'wall' | null
   wall: WallJson | null
   shareId: string | null
+  shared: boolean | null
 }
 
 export function sanitizeAlbumPatch(raw: unknown): AlbumPatch | null {
@@ -144,12 +145,13 @@ export function sanitizeAlbumPatch(raw: unknown): AlbumPatch | null {
   if (!rec) return null
   const type = rec.type === 'wall' ? 'wall' : rec.type === 'grid' ? 'grid' : null
   return {
-    name: str(rec.name, 120),
+    name: typeof rec.name === 'string' && rec.name.length <= 120 ? rec.name.trim() : null,
     description: typeof rec.description === 'string' && rec.description.length <= 500 ? rec.description : null,
     password: rec.password === null ? null : str(rec.password, 100),
     type,
     wall: sanitizeWall(rec.wall),
     shareId: str(rec.shareId, 64),
+    shared: typeof rec.shared === 'boolean' ? rec.shared : null,
   }
 }
 
@@ -177,7 +179,7 @@ export function sanitizePhotoInput(raw: unknown): PhotoInputClean | null {
     title: str(rec.title, 300) ?? '照片',
     albumId: str(rec.albumId, 100),
     kind: isVideo ? 'video' : 'image',
-    duration: isVideo ? Math.min(7200, Math.max(0, Math.round((num(rec.duration) ?? 0) * 10) / 10)) : null,
+    duration: isVideo ? Math.max(0, Math.round((num(rec.duration) ?? 0) * 10) / 10) : null,
   }
 }
 
@@ -190,6 +192,7 @@ export interface AlbumRow {
   description: string
   password: string | null
   share_id: string
+  shared: number
   type: string
   wall_json: string | null
   created_at: number
@@ -212,8 +215,20 @@ export interface PhotoRow {
   updated_at: number
 }
 
-const ALBUM_COLS = 'uid, id, name, description, password, share_id, type, wall_json, created_at, updated_at'
+const ALBUM_COLS = 'uid, id, name, description, password, share_id, shared, type, wall_json, created_at, updated_at'
 const PHOTO_COLS = 'id, url, width, height, title, album_id, kind, duration, starred, likes, liked, created_at, updated_at'
+
+let albumSchemaReady = false
+/** 兼容已部署的旧 D1 库：首次访问时惰性补齐 albums.shared 列（幂等） */
+export async function ensureAlbumSchema(db: D1Like): Promise<void> {
+  if (albumSchemaReady) return
+  try {
+    await db.prepare('ALTER TABLE albums ADD COLUMN shared INTEGER NOT NULL DEFAULT 0').run()
+  } catch {
+    /* 列已存在时忽略 */
+  }
+  albumSchemaReady = true
+}
 
 export function albumJson(row: AlbumRow, photoIds: string[]): Record<string, unknown> {
   let wall: WallJson | null = null
@@ -232,6 +247,7 @@ export function albumJson(row: AlbumRow, photoIds: string[]): Record<string, unk
     updatedAt: row.updated_at,
     password: row.password,
     shareId: row.share_id,
+    shared: row.shared === 1,
     photoIds,
     type: row.type === 'wall' ? 'wall' : 'grid',
     ...(wall && row.type === 'wall' ? { wall } : {}),
@@ -259,6 +275,7 @@ export function photoJson(row: PhotoRow): Record<string, unknown> {
 /* ---------- 基础查询 ---------- */
 
 export async function listAlbums(db: D1Like, uid: string): Promise<AlbumRow[]> {
+  await ensureAlbumSchema(db)
   const res = await db.prepare(`SELECT ${ALBUM_COLS} FROM albums WHERE uid = ? ORDER BY updated_at DESC`).bind(uid).all<AlbumRow>()
   return res.results ?? []
 }
@@ -272,6 +289,7 @@ export async function listPhotos(db: D1Like, uid: string): Promise<PhotoRow[]> {
 }
 
 export async function getAlbum(db: D1Like, uid: string, id: string): Promise<AlbumRow | null> {
+  await ensureAlbumSchema(db)
   return db
     .prepare(`SELECT ${ALBUM_COLS} FROM albums WHERE uid = ? AND id = ?`)
     .bind(uid, id)
@@ -285,6 +303,7 @@ export async function countAlbums(db: D1Like, uid: string): Promise<number> {
 
 /** 公开分享页按 shareId 定位相册（取代旧 _shares R2 索引） */
 export async function findAlbumByShareId(db: D1Like, shareId: string): Promise<AlbumRow | null> {
+  await ensureAlbumSchema(db)
   return db.prepare(`SELECT ${ALBUM_COLS} FROM albums WHERE share_id = ?`).bind(shareId).first<AlbumRow>()
 }
 
@@ -313,9 +332,9 @@ export async function albumExists(db: D1Like, uid: string, albumId: string): Pro
 export function insertAlbumStmt(db: D1Like, uid: string, row: AlbumRow, orIgnore = false): D1Stmt {
   return db
     .prepare(
-      `INSERT ${orIgnore ? 'OR IGNORE ' : ''}INTO albums (${ALBUM_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT ${orIgnore ? 'OR IGNORE ' : ''}INTO albums (${ALBUM_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(uid, row.id, row.name, row.description, row.password, row.share_id, row.type, row.wall_json, row.created_at, row.updated_at)
+    .bind(uid, row.id, row.name, row.description, row.password, row.share_id, row.shared, row.type, row.wall_json, row.created_at, row.updated_at)
 }
 
 export function insertPhotoStmt(db: D1Like, uid: string, row: PhotoRow, orIgnore = false): D1Stmt {
@@ -372,6 +391,7 @@ function manifestRows(data: unknown): { albums: AlbumRow[]; photos: PhotoRow[] }
       password: str(r.password, 100),
       // shareId 缺失/非法时补随机，保持 UNIQUE 不冲突
       share_id: str(r.shareId, 64) ?? randomId(),
+      shared: r.shared === true ? 1 : 0,
       type,
       wall_json: wall && type === 'wall' ? JSON.stringify(wall) : null,
       created_at: createdAt,
@@ -396,7 +416,7 @@ function manifestRows(data: unknown): { albums: AlbumRow[]; photos: PhotoRow[] }
       title: str(r.title, 300) ?? '照片',
       album_id: str(r.albumId, 100),
       kind: isVideo ? 'video' : null,
-      duration: isVideo ? Math.min(7200, Math.max(0, Math.round((num(r.duration) ?? 0) * 10) / 10)) : null,
+      duration: isVideo ? Math.max(0, Math.round((num(r.duration) ?? 0) * 10) / 10) : null,
       starred: r.starred === true ? 1 : 0,
       likes: Math.max(0, Math.trunc(num(r.likes) ?? 0)),
       liked: r.liked === true ? 1 : 0,
@@ -414,6 +434,7 @@ function manifestRows(data: unknown): { albums: AlbumRow[]; photos: PhotoRow[] }
  * 任一批失败则保留清单、不写标记，下次访问自动重试。
  */
 export async function ensureMigrated(env: Env, prefix: string, uid: string): Promise<void> {
+  await ensureAlbumSchema(env.DB)
   const marker = await env.DB.prepare('SELECT migrated_at FROM sync_state WHERE uid = ?').bind(uid).first()
   if (marker) return
 

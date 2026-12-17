@@ -64,6 +64,7 @@ function asPhotos(raw: unknown): Photo[] {
       if (!rec) return null
       const url = typeof rec.url === 'string' ? rec.url : ''
       if (!(url.startsWith('/f/') || url.startsWith('data:image/'))) return null
+      const isVideo = rec.kind === 'video' && url.startsWith('/f/')
       return {
         id: typeof rec.id === 'string' ? rec.id : `remote-${i}`,
         url,
@@ -75,6 +76,12 @@ function asPhotos(raw: unknown): Photo[] {
         likes: typeof rec.likes === 'number' ? rec.likes : 0,
         // 服务端只回总数；「我是否点过」按浏览器本地记录还原
         liked: false,
+        ...(isVideo
+          ? {
+              kind: 'video' as const,
+              duration: typeof rec.duration === 'number' && Number.isFinite(rec.duration) ? rec.duration : 0,
+            }
+          : {}),
       }
     })
     .filter((p): p is Photo => p !== null)
@@ -145,7 +152,7 @@ async function verifySharePassword(shareId: string, password: string): Promise<R
 
 export function SharedAlbumPage() {
   const { shareId } = useParams()
-  const album = useGallery((s) => s.albums.find((a) => a.shareId === shareId))
+  const album = useGallery((s) => s.albums.find((a) => a.shareId === shareId && a.shared))
   const photos = useGallery((s) => s.photos)
   const { t, lang } = useT()
   const [unlocked, setUnlocked] = useState(() => (shareId ? isUnlocked(shareId) : false))
@@ -195,18 +202,19 @@ export function SharedAlbumPage() {
 
   const displayName =
     album?.name ?? remoteOk?.album.name ?? (remote.state === 'locked' ? remote.name : null)
+  const titleText = displayName !== null ? displayName || t('album.untitled') : null
   const displayDesc = album?.description ?? remoteOk?.album.description ?? ''
   const locked = album
     ? !!album.password && !unlocked
     : remote.state === 'locked' && !unlocked
 
   useEffect(() => {
-    document.title = displayName
-      ? `${displayName} · ${t('brand')}`
+    document.title = titleText
+      ? `${titleText} · ${t('brand')}`
       : remote.state === 'notfound'
         ? t('shared.notFoundDoc')
         : t('brand')
-  }, [displayName, remote.state, t, lang])
+  }, [titleText, remote.state, t, lang])
 
   /** 访客点赞：乐观更新 + 服务端计数，失败回滚并提示 */
   const toggleRemoteLike = async (photoId: string): Promise<void> => {
@@ -314,7 +322,7 @@ export function SharedAlbumPage() {
   if (locked) {
     return (
       <PasswordGate
-        albumName={displayName ?? ''}
+        albumName={titleText ?? ''}
         onSubmit={async (pw) => {
           // 属主本地有数据时直接比对；访客走服务端校验（密码不落前端）
           if (album) {
@@ -343,7 +351,7 @@ export function SharedAlbumPage() {
           <Aperture size={13} weight="bold" />
           {t('shared.badge')}
         </span>
-        <h1>{displayName}</h1>
+        <h1>{titleText}</h1>
         {displayDesc && <p className="detail-desc">{displayDesc}</p>}
         <p className="hero-meta">{t('shared.meta', { n: list.length })}</p>
         {isWall && list.length > 0 && (

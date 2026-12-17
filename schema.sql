@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS albums (
   description TEXT NOT NULL DEFAULT '',
   password    TEXT,                     -- NULL = 无访问密码
   share_id    TEXT NOT NULL,            -- 分享令牌，/s/:shareId 使用
+  shared      INTEGER NOT NULL DEFAULT 0, -- 1 = 已开启公开分享，0 = 未分享
   type        TEXT NOT NULL DEFAULT 'grid',  -- grid | wall
   wall_json   TEXT,                     -- type=wall 时的墙面配置 JSON
   created_at  INTEGER NOT NULL,

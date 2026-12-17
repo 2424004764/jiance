@@ -1,5 +1,5 @@
 import { jsonReply, readJson } from '../oauth/_util'
-import { albumJson, getAlbum, groupPhotoIds, listPhotos, requireUid, sanitizeAlbumPatch, str, type Env } from '../_db'
+import { albumJson, ensureAlbumSchema, getAlbum, groupPhotoIds, listPhotos, requireUid, sanitizeAlbumPatch, str, type Env } from '../_db'
 
 /* ============================================================
    POST /api/albums/update —— 更新相册（名称/简介/密码/形态/墙面/分享令牌）
@@ -24,10 +24,11 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (!id || !patch) {
     return jsonReply({ error: 'invalid_request', error_description: '请求体需为含 id 与待更新字段的 JSON' }, 400)
   }
+  await ensureAlbumSchema(env.DB)
 
   const sets: string[] = ['updated_at = ?']
   const values: unknown[] = [Date.now()]
-  if (patch.name) {
+  if (patch.name !== null) {
     sets.push('name = ?')
     values.push(patch.name)
   }
@@ -53,6 +54,10 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     }
     sets.push('share_id = ?')
     values.push(patch.shareId)
+  }
+  if (patch.shared !== null) {
+    sets.push('shared = ?')
+    values.push(patch.shared ? 1 : 0)
   }
   if (sets.length === 1) {
     return jsonReply({ error: 'invalid_request', error_description: '没有可更新的字段' }, 400)

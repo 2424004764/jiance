@@ -75,7 +75,7 @@ export function MoveModal({ open, onClose, photos, onMoved }: Props) {
               </span>
               <span className="move-item-text">
                 <strong>
-                  {a.name}
+                  {a.name || t('album.untitled')}
                   {a.password && (
                     <span className="move-item-lock">
                       <Lock size={11} weight="fill" />

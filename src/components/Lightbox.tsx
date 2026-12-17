@@ -66,6 +66,9 @@ function LbImage({ photo, onSwipe }: { photo: Photo; onSwipe: (dir: number) => v
 /** 视频：原生控件播放，不参与拖拽翻页（避免与进度条手势打架） */
 function LbVideo({ photo }: { photo: Photo }) {
   const [ready, setReady] = useState(false)
+  useEffect(() => {
+    setReady(false)
+  }, [photo.id])
   return (
     <div className="lb-video-wrap">
       {!ready && <div className="lb-spinner" aria-hidden="true" />}
@@ -76,6 +79,9 @@ function LbVideo({ photo }: { photo: Photo }) {
         autoPlay
         playsInline
         onLoadedData={() => setReady(true)}
+        onCanPlay={() => setReady(true)}
+        onPlaying={() => setReady(true)}
+        onWaiting={() => setReady(false)}
         onError={() => setReady(true)}
       />
     </div>

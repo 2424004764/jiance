@@ -48,6 +48,8 @@ export interface Album {
   password: string | null
   /** 分享令牌，出现在 /s/:shareId 链接里 */
   shareId: string
+  /** 是否已开启公开分享 */
+  shared?: boolean
   photoIds: string[]
   /** 相册展示形态；缺省按 grid（平铺瀑布流）处理，兼容旧数据 */
   type?: AlbumType

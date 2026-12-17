@@ -95,7 +95,7 @@ export function AlbumDetailPage() {
     const wall = album.wall ?? { background: DEFAULT_WALL_BG, items: autoArrange(list) }
     setExporting(true)
     try {
-      await exportWallImage(album.name, wall, list)
+      await exportWallImage(album.name || t('album.untitled'), wall, list)
       toast(t('wall.exported'))
     } catch {
       toast(t('wall.exportFail'), 'error')
@@ -135,7 +135,7 @@ export function AlbumDetailPage() {
 
   useEffect(() => {
     document.title = album
-      ? `${album.name} · ${t('brand')}`
+      ? `${album.name || t('album.untitled')} · ${t('brand')}`
       : syncStatus === 'ready'
         ? t('detail.notFoundDoc')
         : t('brand')
@@ -203,7 +203,7 @@ export function AlbumDetailPage() {
 
         <div className="detail-head">
           <div className="detail-title-wrap">
-            <h1 className="detail-title">{album.name}</h1>
+            <h1 className="detail-title">{album.name || t('album.untitled')}</h1>
             {album.password && (
               <span className="chip chip-lock">
                 <Lock size={12} weight="fill" />

@@ -50,11 +50,6 @@ export function AlbumFormModal({ open, onClose, album }: Props) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const pw = pwEnabled ? password.trim() : ''
-    if (!name.trim()) {
-      setError(t('form.nameError'))
-      setShakeKey((k) => k + 1)
-      return
-    }
     if (pwEnabled && pw.length < 4) {
       setError(t('form.pwError'))
       setShakeKey((k) => k + 1)

@@ -78,6 +78,7 @@ export const api = {
       type: 'grid' | 'wall'
       wall: WallConfig
       shareId: string
+      shared: boolean
     }>,
   ) => call<{ album: Album }>('/api/albums/update', { id, ...patch }),
 

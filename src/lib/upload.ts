@@ -73,7 +73,7 @@ export interface UploadItem {
 }
 
 /** 解析失败的细分原因：弹窗展示不同提示 */
-export type PrepFailure = 'unreadable' | 'tooLong'
+export type PrepFailure = 'unreadable'
 
 export type PrepResult = { ok: true; item: UploadItem } | { ok: false; reason: PrepFailure }
 
@@ -90,12 +90,9 @@ const DIRECT_TYPES: Record<string, string> = {
 /** 压缩档：最长边 1280px 的 JPEG */
 const COMPRESS_MAX = 1280
 
-/** 视频时长上限（秒）：与服务端 MP4 白名单配套，略放宽容差 */
-export const VIDEO_MAX_SECONDS = 30
-
 /**
  * 把单个文件准备为上传项，无法解码的返回失败原因（由调用方展示）。
- * - MP4：原图直传（≤30s），读元数据取尺寸与时长
+ * - MP4：原图直传（不限时长），读元数据取尺寸与时长
  * - compress=true：压缩为最长边 1280px、质量 0.86 的 JPEG（省空间）
  * - compress=false：原图直传；仅 HEIC/HEIF 等浏览器普遍无法显示的格式
  *   转为同分辨率 JPEG（质量 0.95）——相册跨浏览器可看的必要转格式
@@ -107,7 +104,6 @@ export async function fileToUploadItem(file: File, compress: boolean): Promise<P
 
     if (file.type.toLowerCase() === 'video/mp4') {
       const meta = await loadVideoMeta(objectUrl)
-      if (meta.duration > VIDEO_MAX_SECONDS + 0.4) return { ok: false, reason: 'tooLong' }
       return {
         ok: true,
         item: {

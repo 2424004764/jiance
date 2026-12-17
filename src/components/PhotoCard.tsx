@@ -5,6 +5,7 @@ import { relativeTime, formatDuration } from '../lib/format'
 import { useGallery } from '../lib/store'
 import { useT } from '../lib/i18n'
 import { LoadingImage } from './LoadingImage'
+import { LoadingVideo } from './LoadingVideo'
 
 interface Props {
   photo: Photo
@@ -65,14 +66,14 @@ export function PhotoCard({
       >
         {isVideo ? (
           /* #t=0.1 让 Safari 也稳定渲染首帧而非空白 */
-          <video
+          <LoadingVideo
             className="pc-video"
             src={`${photo.url}#t=0.1`}
             preload="metadata"
             muted
             playsInline
             tabIndex={-1}
-            style={{ aspectRatio: `${photo.width || 16} / ${photo.height || 9}` }}
+            ratio={`${photo.width || 16} / ${photo.height || 9}`}
           />
         ) : (
           <LoadingImage

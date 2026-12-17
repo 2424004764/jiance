@@ -8,6 +8,7 @@ import { beginLogin, oauthConfigured } from '../lib/oauth'
 import { PageTransition } from '../components/PageTransition'
 import { AlbumCard } from '../components/AlbumCard'
 import { AlbumFormModal } from '../components/AlbumFormModal'
+import { ShareModal } from '../components/ShareModal'
 import { EmptyState } from '../components/EmptyState'
 import { SyncFallback } from '../components/SyncFallback'
 import type { Photo } from '../lib/types'
@@ -21,7 +22,13 @@ export function AlbumsPage() {
   const toast = useToasts((s) => s.toast)
   const { t, lang } = useT()
   const [formOpen, setFormOpen] = useState(false)
+  const [shareAlbumId, setShareAlbumId] = useState<string | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
+
+  const shareAlbum = useMemo(
+    () => albums.find((a) => a.id === shareAlbumId) ?? null,
+    [albums, shareAlbumId],
+  )
 
   useEffect(() => {
     document.title = `${t('nav.albums')} · ${t('brand')}`
@@ -127,12 +134,14 @@ export function AlbumsPage() {
               album={item.album}
               covers={item.covers}
               delay={(i % 6) * 0.06}
+              onShare={(a) => setShareAlbumId(a.id)}
             />
           ))}
         </div>
       )}
 
       <AlbumFormModal open={formOpen} onClose={() => setFormOpen(false)} />
+      <ShareModal open={!!shareAlbum} onClose={() => setShareAlbumId(null)} album={shareAlbum} />
     </PageTransition>
   )
 }

@@ -194,6 +194,7 @@ function scheduleAlbumPush(id: string): void {
         type: album.type ?? 'grid',
         wall: album.wall,
         shareId: album.shareId,
+        shared: album.shared ?? false,
       }).catch((e) => {
         // 409 = shareId 撞唯一索引等可重试错误；其余网络失败等下次修改重试
         if (e instanceof ApiError && e.status === 409) {

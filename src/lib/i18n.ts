@@ -111,6 +111,9 @@ export const dict = {
     'albums.loginDesc': '相册属于你的私人空间，登录后可以整理照片并生成分享链接',
     'albums.emptyTitle': '创建你的第一个相册',
     'albums.emptyDesc': '把照片整理成集，一键生成分享链接，还能加上密码',
+    'albums.shared': '已分享',
+    'albums.sharedManage': '管理分享设置',
+    'album.untitled': '未命名相册',
 
     'detail.back': '相册集',
     'detail.locked': '已加密',
@@ -172,7 +175,7 @@ export const dict = {
     'form.newTitle': '新建相册',
     'form.editTitle': '编辑相册',
     'form.name': '名称',
-    'form.namePh': '给这组照片起个名字',
+    'form.namePh': '给这组照片起个名字（选填）',
     'form.desc': '描述（可选）',
     'form.descPh': '一句话记录这组照片',
     'form.pwLock': '密码保护',
@@ -220,6 +223,10 @@ export const dict = {
     'form.updated': '相册已更新',
 
     'share.title': '分享相册',
+    'share.enable': '开启公开分享',
+    'share.enabled': '已开启分享',
+    'share.disabled': '已关闭分享',
+    'share.offHint': '开启后，任何拿到链接的人都可以查看这个相册',
     'share.linkLabel': '分享链接',
     'share.copy': '复制链接',
     'share.copied': '分享链接已复制',
@@ -300,7 +307,7 @@ export const dict = {
     'lb.starred': '已收藏',
 
     'drop.title': '松手即上传',
-    'drop.sub': '支持图片与 MP4 短视频（≤30 秒）',
+    'drop.sub': '支持图片与 MP4 视频',
 
     'time.justNow': '刚刚',
     'time.minAgo': '{n} 分钟前',
@@ -408,6 +415,9 @@ export const dict = {
     'albums.loginDesc': 'Albums live in your private space. Sign in to organize photos and create share links',
     'albums.emptyTitle': 'Create your first album',
     'albums.emptyDesc': 'Group photos into albums, share them with a link, and protect them with a password',
+    'albums.shared': 'Shared',
+    'albums.sharedManage': 'Manage sharing',
+    'album.untitled': 'Untitled album',
 
     'detail.back': 'Albums',
     'detail.locked': 'Locked',
@@ -470,7 +480,7 @@ export const dict = {
     'form.newTitle': 'New album',
     'form.editTitle': 'Edit album',
     'form.name': 'Name',
-    'form.namePh': 'Name this set of photos',
+    'form.namePh': 'Name this set of photos (optional)',
     'form.desc': 'Description (optional)',
     'form.descPh': 'One line about these photos',
     'form.pwLock': 'Password protection',
@@ -518,6 +528,10 @@ export const dict = {
     'form.updated': 'Album updated',
 
     'share.title': 'Share album',
+    'share.enable': 'Public link sharing',
+    'share.enabled': 'Sharing enabled',
+    'share.disabled': 'Sharing turned off',
+    'share.offHint': 'Turn on to let anyone with the link view this album',
     'share.linkLabel': 'Share link',
     'share.copy': 'Copy link',
     'share.copied': 'Link copied',
@@ -600,7 +614,7 @@ export const dict = {
     'lb.starred': 'Starred',
 
     'drop.title': 'Drop to upload',
-    'drop.sub': 'Photos and MP4 clips (up to 30s)',
+    'drop.sub': 'Photos and MP4 videos',
 
     'time.justNow': 'just now',
     'time.minAgo': '{n} min ago',

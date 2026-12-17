@@ -7,7 +7,6 @@ import {
   isUploadableMedia,
   itemToPhotoInput,
   pickImages,
-  VIDEO_MAX_SECONDS,
   type PrepResult,
   type UploadItem,
 } from '../lib/upload'
@@ -462,9 +461,7 @@ export function UploadModal() {
                   </button>
                   {!it && !preparing && (
                     <span className="up-thumb-badge err">
-                      {result && !result.ok && result.reason === 'tooLong'
-                        ? t('up.videoTooLong', { n: VIDEO_MAX_SECONDS })
-                        : t('up.unreadable')}
+                      {t('up.unreadable')}
                     </span>
                   )}
                   {tooLarge && (

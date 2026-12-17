@@ -40,6 +40,7 @@ function photoPublic(raw: Record<string, unknown>, likes: number): Record<string
   const url = str(raw.url, 200_000)
   if (!id || !url || !(url.startsWith('/f/') || url.startsWith('data:image/'))) return null
   const base = Math.max(0, Math.trunc(typeof raw.likes === 'number' ? raw.likes : 0))
+  const isVideo = raw.kind === 'video' && url.startsWith('/f/')
   return {
     id,
     url,
@@ -48,6 +49,12 @@ function photoPublic(raw: Record<string, unknown>, likes: number): Record<string
     title: str(raw.title, 300) ?? '',
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
     likes: base + likes,
+    ...(isVideo
+      ? {
+          kind: 'video',
+          duration: typeof raw.duration === 'number' && Number.isFinite(raw.duration) ? raw.duration : 0,
+        }
+      : {}),
   }
 }
 
@@ -84,7 +91,7 @@ export const onRequestGet = async ({ params, env }: Ctx): Promise<Response> => {
   } catch {
     return jsonReply({ error: 'server_error', error_description: '暂时无法访问，请稍后重试' }, 502)
   }
-  if (!hit) return jsonReply({ error: 'not_found' }, 404)
+  if (!hit || hit.album.shared === false) return jsonReply({ error: 'not_found' }, 404)
   if (hit.album.password) return lockedReply(hit)
   return fullReply(env, prefix, shareId, hit)
 }
@@ -101,7 +108,7 @@ export const onRequestPost = async ({ request, params, env }: Ctx): Promise<Resp
   } catch {
     return jsonReply({ error: 'server_error', error_description: '暂时无法访问，请稍后重试' }, 502)
   }
-  if (!hit) return jsonReply({ error: 'not_found' }, 404)
+  if (!hit || hit.album.shared === false) return jsonReply({ error: 'not_found' }, 404)
   if (!hit.album.password) return fullReply(env, prefix, shareId, hit)
   if (!password || password !== hit.album.password) {
     return jsonReply({ error: 'invalid_password', error_description: '密码不正确' }, 403)

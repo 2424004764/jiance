@@ -1,6 +1,6 @@
 import { jsonReply, readJson } from '../oauth/_util'
 import { randomId } from '../_shared'
-import { albumJson, countAlbums, insertAlbumStmt, MAX_ALBUMS, requireUid, sanitizeAlbumPatch, type AlbumRow, type Env } from '../_db'
+import { albumJson, countAlbums, ensureAlbumSchema, insertAlbumStmt, MAX_ALBUMS, requireUid, sanitizeAlbumPatch, type AlbumRow, type Env } from '../_db'
 
 /* ============================================================
    POST /api/albums/create —— 新建相册
@@ -20,9 +20,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (!patch) {
     return jsonReply({ error: 'invalid_request', error_description: '请求体格式不正确' }, 400)
   }
-  if (!patch.name) {
-    return jsonReply({ error: 'invalid_request', error_description: '需要相册名称' }, 400)
-  }
+  await ensureAlbumSchema(env.DB)
 
   const counted = await countAlbums(env.DB, auth.uid)
   if (counted >= MAX_ALBUMS) {
@@ -33,10 +31,11 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const row: AlbumRow = {
     uid: auth.uid,
     id: randomId(),
-    name: patch.name,
+    name: patch.name ?? '',
     description: patch.description ?? '',
     password: patch.password ?? null,
     share_id: randomId(),
+    shared: patch.shared ? 1 : 0,
     type: patch.type ?? 'grid',
     wall_json: patch.wall && (patch.type ?? 'grid') === 'wall' ? JSON.stringify(patch.wall) : null,
     created_at: now,

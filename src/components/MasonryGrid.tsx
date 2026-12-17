@@ -23,14 +23,22 @@ function columnCount(width: number): number {
   return Math.max(2, Math.min(5, Math.floor((width + 10) / 250)))
 }
 
-/** 依次放入当前最矮的列（并列取最左）：最新的几张正好横向铺满首屏顶行 */
-function placeByShortestColumn<T>(items: T[], cols: number, heightOf: (item: T) => number): T[][] {
+/**
+ * 依次放入当前最矮的列（近似齐平时取最左）：
+ * tolerance 避免高度只差几像素时跳过左侧列，导致末行中间出现视觉空缺
+ */
+function placeByShortestColumn<T>(
+  items: T[],
+  cols: number,
+  heightOf: (item: T) => number,
+  tolerance = 0,
+): T[][] {
   const columns: T[][] = Array.from({ length: cols }, () => [])
   const heights = new Array<number>(cols).fill(0)
   for (const item of items) {
     let best = 0
     for (let c = 1; c < cols; c++) {
-      if (heights[c] < heights[best]) best = c
+      if (heights[c] < heights[best] - tolerance) best = c
     }
     columns[best].push(item)
     heights[best] += heightOf(item)
@@ -63,7 +71,13 @@ export function MasonryGrid({ photos, onOpen, selectMode, selectedIds, onToggleL
   const [ref, width] = useContainerWidth()
   const cols = columnCount(width || 1200)
   const columns = useMemo(
-    () => placeByShortestColumn(photos, cols, (p) => Math.max(1, p.height) / Math.max(1, p.width)),
+    () =>
+      placeByShortestColumn(
+        photos,
+        cols,
+        (p) => (p.width > 0 && p.height > 0 ? p.height / p.width : p.kind === 'video' ? 9 / 16 : 1),
+        0.25,
+      ),
     [photos, cols],
   )
   // 容器保持全宽（列数计算稳定），只收窄列本身，避免 ResizeObserver 往复抖动
